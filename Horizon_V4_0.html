@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<title>HORIZON — Haïti, bien localisée !</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--ink:#152b40;--muted:#4a6073;--line:#dbe4ec;--tabs:64px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--navy);overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{flex:none;position:relative;background:var(--navy);color:#fff;padding:8px 16px 10px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#00209f 50%,#d21034 50%)}
+.brand{font-size:19px;font-weight:850;letter-spacing:3px;line-height:1.15}.tag{font-size:12px;color:#c7d6e4}
+#mapwrap{position:relative;flex:1;min-height:0;background:#dce8ed}#map{position:absolute;inset:0;background:#dce8ed}
+.leaflet-container{font:12px system-ui,sans-serif}.leaflet-top.leaflet-left{margin-top:112px}.leaflet-top.leaflet-right{margin-top:128px}
+#searchbar{position:absolute;z-index:700;top:12px;left:12px;right:12px;height:50px;background:#fff;border-radius:25px;box-shadow:0 2px 12px rgba(16,36,58,.28);display:flex;align-items:center;padding:0 3px 0 18px;gap:6px}
+#search{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);height:46px}
+#searchBtn{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--blue);color:#fff;display:grid;place-items:center;cursor:pointer}
+#placeBtn{position:absolute;z-index:700;top:70px;left:12px;height:40px;padding:0 14px;border-radius:20px;border:0;background:#fff;color:#174b76;font-weight:700;font-size:13px;box-shadow:0 2px 10px rgba(16,36,58,.25);cursor:pointer}
+#background{position:absolute;z-index:700;top:70px;right:12px;width:52px;height:52px;border-radius:26px;border:0;background:#fff;color:#174b76;box-shadow:0 2px 10px rgba(16,36,58,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:800;cursor:pointer}
+#dock{position:absolute;z-index:800;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px}
+#sheet{position:relative;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 20px rgba(16,36,58,.22)}
+#locateFab{position:absolute;top:-68px;right:16px;width:56px;height:56px;border-radius:28px;border:0;background:var(--blue);color:#fff;box-shadow:0 2px 10px rgba(16,36,58,.35);display:grid;place-items:center;cursor:pointer}
+#sheet.home #locateFab{display:none}
+#sheetHead{padding:10px 20px 10px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#c3d0db;margin:0 auto 10px}
+#sheetTitle{font-size:20px;font-weight:800;color:var(--navy);line-height:1.2;overflow-wrap:anywhere}
+#status{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+#sheetBody{overflow:auto;max-height:0;padding:0 20px;transition:max-height .25s ease}
+#sheet[data-s=mid] #sheetBody{max-height:34vh}#sheet[data-s=full] #sheetBody{max-height:64vh}
+.inner{padding:2px 0 16px}
+#tabs{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs button{flex:1;min-height:var(--tabs);border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+#tabs button.on{color:var(--blue);font-weight:800}
+.intro{font-size:14px;line-height:1.5;color:#30485c;margin:0 0 14px}.trust{font-size:12px;color:var(--muted);text-align:center;margin:12px 0 0}
+button.primary{width:100%;height:56px;border:0;border-radius:28px;background:var(--blue);color:#fff;font:inherit;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+button.secondary{width:100%;min-height:46px;border:0;border-radius:23px;background:#eaf1f7;color:#174b76;font:inherit;font-weight:700;font-size:15px;margin-top:8px;padding:0 14px;cursor:pointer}
+label{display:block;font-size:12px;font-weight:800;color:#52677a;margin:12px 0 6px}
+select{width:100%;height:46px;border:1px solid #ccd8e3;border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0 6px}
+.stat{background:#f3f7fa;border:1px solid #e2eaf0;border-radius:12px;padding:10px 6px;text-align:center}.stat b{display:block;font-size:20px;color:var(--navy)}.stat span{font-size:11px;color:var(--muted)}
+#details{font-size:14px;line-height:1.65;color:#30485c;overflow-wrap:anywhere}#details a{color:var(--blue);font-weight:700}#details>b:first-child,#details>b:first-child+br{display:none}
+.pill{display:inline-block;border-radius:20px;padding:5px 10px;background:#fff1d6;color:#805500;font-size:11px;font-weight:800;margin:2px 0}
+.rel{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.4}.rel i{flex:none;width:12px;height:12px;border-radius:6px;margin-top:3px}
+.rel.bonne{background:#e3f4ec;color:#1b5e3f}.rel.bonne i{background:#23a26d}.rel.moyenne{background:#fff1d6;color:#805500}.rel.moyenne i{background:#e08a00}.rel.faible{background:#fde4e4;color:#8a1c1c}.rel.faible i{background:#d62828}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#287bb5;margin-right:6px}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:#fbfdff}.box h3{margin:0 0 6px;font-size:13px;color:#52677a}
+.small{font-size:12px;line-height:1.55;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">HORIZON</div><div class="tag">Haïti, bien localisée !</div></header>
+<div id="mapwrap">
+ <div id="map"></div>
+ <div id="searchbar"><input id="search" type="search" placeholder="Section, commune, quartier, rue…" aria-label="Rechercher"><button id="searchBtn" aria-label="Lancer la recherche"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
+ <button id="placeBtn">Chercher un quartier ou une rue</button>
+ <button id="background" aria-label="Fond de carte : plan, rues ou satellite"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span id="bgLabel">Plan</span></button>
+ <div id="dock">
+  <div id="sheet" data-s="mid" class="home">
+   <button id="locateFab" aria-label="Ma position"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+   <div id="sheetHead" role="button" aria-label="Agrandir ou réduire la fiche"><div class="grab"></div><div id="sheetTitle">Explorer Haïti</div><div id="status">Chargement des limites administratives…</div></div>
+   <div id="sheetBody"><div class="inner">
+    <section class="pane" id="pane-map">
+     <div id="home"><p class="intro">Appuyez sur « Ma position » pour connaître votre département, votre commune et votre section communale. Vous pouvez aussi chercher un lieu en haut, ou toucher la carte.</p><button class="primary" id="locate"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg> Ma position</button><p class="trust">Sources affichées · Limites à vérifier · Pour tous</p></div>
+     <div id="details" hidden>Touchez une section communale sur la carte pour afficher sa fiche.</div>
+    </section>
+    <section class="pane" id="pane-explore" hidden>
+     <label for="department" style="margin-top:4px">DÉPARTEMENT</label><select id="department"><option value="">Tous les départements</option></select>
+     <label for="commune">COMMUNE</label><select id="commune"><option value="">Toutes les communes</option></select>
+     <button class="secondary" id="back" style="display:none">← Retour</button>
+     <div id="communeKey"></div>
+     <div class="stats"><div class="stat"><b id="nDept">—</b><span>Départements</span></div><div class="stat"><b id="nComm">—</b><span>Communes</span></div><div class="stat"><b id="nSect">—</b><span>Sections</span></div></div>
+     <button class="secondary" id="reset">Afficher tout Haïti</button>
+    </section>
+    <section class="pane" id="pane-more" hidden>
+     <div class="box"><h3>STATUT DES DONNÉES</h3><span class="pill">RÉFÉRENCE CARTOGRAPHIQUE À CONTRÔLER</span><p class="small" style="margin:8px 0 0">Les limites représentent les sections communales et leurs rattachements. Le fournisseur précise que les noms et limites ne valent pas reconnaissance ou approbation officielle de l’ONU. Cette base sert à l’aperçu et au contrôle, pas à certifier les limites légales.</p></div>
+     <div class="box"><h3>LÉGENDE</h3><p class="small" style="margin:0"><span class="dot"></span>Départements → communes → sections<br><span class="dot" style="background:#f2a900"></span>Contour renforcé : sélection<br><span class="dot" style="background:#2fbf8f"></span>Section du lieu recherché<br><span class="dot" style="background:#d62828"></span>Votre position<br><span class="dot" style="background:#7b2cbf"></span>Lieu trouvé (OpenStreetMap)</p></div>
+     <div class="box"><h3>SOURCES</h3><p class="small" style="margin:0">Limites : service ArcGIS « Sections communales », données ADM1–ADM3, dernière modification annoncée le 15 décembre 2023. Le fond de carte par défaut utilise les limites seules. Les fonds rues et satellite et la recherche de quartiers, localités et rues utilisent des services externes (OpenStreetMap, Esri) : ces lieux sont non officiels et à vérifier.</p></div>
+     <p class="small" style="margin:12px 0 0">HORIZON · version 4.0 · prototype. Langue : français (créole à venir).</p>
+    </section>
+   </div></div>
+   <nav id="tabs" aria-label="Navigation">
+    <button class="on" data-t="map"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
+    <button data-t="explore"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Explorer</button>
+    <button data-t="more"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>Plus</button>
+   </nav>
+  </div>
+ </div>
+</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{
+const ENDPOINT='https://services2.arcgis.com/llfadFMmXWfR5SAz/ArcGIS/rest/services/Sections_communales/FeatureServer/0/query';
+const map=L.map('map',{zoomControl:false,scrollWheelZoom:true,preferCanvas:true}).setView([19.05,-72.75],8);
+L.control.zoom({position:'topright'}).addTo(map);map.attributionControl.setPosition('topleft');
+const sheetPad=()=>{const h=$('dock').offsetHeight||0,vh=typeof innerHeight==='number'?innerHeight:800;return Math.round(Math.min(h,vh*.6));};
+const _fit=map.fitBounds.bind(map),_sv=map.setView.bind(map);
+map.fitBounds=(b,o)=>_fit(b,{...(o||{}),paddingBottomRight:[0,sheetPad()]});
+map.setView=(c,z,o)=>{_sv(c,z,o);const p=sheetPad();if(p)map.panBy([0,p/2],{animate:false});return map;};
+let allFeatures=[],geoLayer=null,selectedLayer=null,highlightPlace=false;
+const $=id=>document.getElementById(id),status=$('status'),details=$('details');
+const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(p,...keys)=>{for(const k of keys){if(p[k]!==undefined&&p[k]!==null&&p[k]!=='')return p[k]}return '—'};
+function featureName(p){return get(p,'ADM3_FR','ADM3_EN','ADM3_HT')}
+let groupColors=new Map();
+const level=()=>$('commune').value?2:$('department').value?1:0;
+const groupKey=p=>level()===0?p.ADM1_FR:p.ADM2_PCODE;
+const groupName=p=>level()===0?p.ADM1_FR:p.ADM2_FR;
+function baseStyle(f){
+  const fill=groupColors.get(groupKey(f?.properties||{}));
+  if(fill)return {color:fill,weight:1,opacity:1,fillColor:fill,fillOpacity:.9};
+  return {color:'#315d7b',weight:1,opacity:.9,fillColor:'#5b9bc4',fillOpacity:.34};
+}
+function selectedStyle(){return {color:'#f2a900',weight:3,opacity:1,fillColor:'#f6c453',fillOpacity:.68}}
+function showDetails(p){
+ details.innerHTML=`<b>${esc(featureName(p))}</b><br>
+ ${String(p.ADM3_HT??'').trim()?`<b>Nom créole :</b> ${esc(p.ADM3_HT)}<br>`:''}
+ <b>Commune :</b> ${esc(get(p,'ADM2_FR','ADM2_EN'))}<br>
+ <b>Département :</b> ${esc(get(p,'ADM1_FR','ADM1_EN'))}<br>
+ <b>Code section :</b> ${esc(get(p,'ADM3_PCODE'))}<br>
+ <b>Code commune :</b> ${esc(get(p,'ADM2_PCODE'))}<br>
+ <b>Code département :</b> ${esc(get(p,'ADM1_PCODE'))}<br>
+ <b>Source :</b> service cartographique externe, à vérifier.`;
+}
+function openGroup(p){
+  if(level()===0){$('department').value=p.ADM1_FR;$('department').dispatchEvent(new Event('change'));details.innerHTML=`<b>Département : ${esc(p.ADM1_FR)}</b><br>Touchez une commune.`;}
+  else{$('commune').value=p.ADM2_PCODE;applyFilters();details.innerHTML=`<b>Commune : ${esc(p.ADM2_FR)}</b><br>Touchez une section communale.`;}
+}
+function colorGroups(features){
+  const box=$('communeKey');box.innerHTML='';groupColors=new Map();
+  $('back').style.display=level()?'block':'none';
+  if(level()===2)return;
+  const list=[...new Map(features.map(f=>[groupKey(f.properties),f.properties])).values()].sort((a,b)=>String(groupName(a)).localeCompare(String(groupName(b)),'fr'));
+  list.forEach((p,i)=>{
+    const color=`hsl(${Math.round(i*137.5)%360},60%,${i%2?58:72}%)`;
+    groupColors.set(groupKey(p),color);
+    const btn=document.createElement('button');btn.className='secondary';
+    btn.style.borderLeft='14px solid '+color;btn.textContent=groupName(p);
+    btn.onclick=()=>openGroup(p);
+    box.appendChild(btn);
+  });
+}
+function makeLayer(features){
+ if(geoLayer)map.removeLayer(geoLayer);
+  selectedLayer=null;
+ colorGroups(features);
+  geoLayer=L.geoJSON({type:'FeatureCollection',features},{style:baseStyle,onEachFeature:(f,l)=>{
+    const p=f.properties||{};
+    l.bindTooltip(esc(level()===2?featureName(p):groupName(p)),{sticky:true});
+    l.on('click',()=>{
+     if(level()<2){setTimeout(()=>openGroup(p),0);return;}
+     highlightPlace=false;if(selectedLayer)selectedLayer.setStyle(baseStyle(selectedLayer.feature));
+     selectedLayer=l;l.setStyle(selectedStyle());l.bringToFront();showDetails(p);
+    });
+ }}).addTo(map);
+}
+function distinct(key){return [...new Set(allFeatures.map(f=>f.properties?.[key]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'fr'))}
+function populate(){
+ const deps=distinct('ADM1_FR');$('nDept').textContent=deps.length;
+ $('nComm').textContent=distinct('ADM2_PCODE').length;
+ $('nSect').textContent=allFeatures.length;
+ const d=$('department');deps.forEach(v=>d.add(new Option(v,v)));
+}
+function applyFilters(){
+ const dep=$('department').value,comm=$('commune').value;
+ const subset=allFeatures.filter(f=>(!dep||f.properties?.ADM1_FR===dep)&&(!comm||f.properties?.ADM2_PCODE===comm));
+ makeLayer(subset);$('nSect').textContent=subset.length;
+ if(subset.length){const b=geoLayer.getBounds();if(b.isValid())map.fitBounds(b.pad(.06));status.textContent=`${subset.length} section(s) affichée(s)`;}
+ else status.textContent='Aucune unité ne correspond à ces filtres.';
+}
+$('department').addEventListener('change',()=>{
+ const dep=$('department').value,sel=$('commune');sel.innerHTML='<option value="">Toutes les communes</option>';
+ const list=[...new Map(allFeatures.filter(f=>!dep||f.properties?.ADM1_FR===dep).map(f=>[f.properties?.ADM2_PCODE,f.properties?.ADM2_FR])).entries()].filter(x=>x[0]&&x[1]).sort((a,b)=>a[1].localeCompare(b[1],'fr'));
+ list.forEach(([code,name])=>sel.add(new Option(name,code)));applyFilters();
+});
+$('commune').addEventListener('change',applyFilters);
+$('reset').onclick=()=>{clearPlace();$('department').value='';$('commune').innerHTML='<option value="">Toutes les communes</option>';populateCommuneAll();makeLayer(allFeatures);const b=geoLayer.getBounds();if(b.isValid())map.fitBounds(b.pad(.04));$('nSect').textContent=allFeatures.length;status.textContent='Haïti — toutes les sections affichées';};
+function populateCommuneAll(){const sel=$('commune');sel.innerHTML='<option value="">Toutes les communes</option>';const list=[...new Map(allFeatures.map(f=>[f.properties?.ADM2_PCODE,f.properties?.ADM2_FR])).entries()].filter(x=>x[0]&&x[1]).sort((a,b)=>a[1].localeCompare(b[1],'fr'));list.forEach(([c,n])=>sel.add(new Option(n,c)));}
+const DEFAULT_DETAILS=details.innerHTML;
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+const LEVELS=[
+  {key:'ADM3_PCODE',names:['ADM3_FR','ADM3_HT','ADM3_EN','ADM3_PCODE']},
+  {key:'ADM2_PCODE',names:['ADM2_FR','ADM2_HT','ADM2_EN','ADM2_PCODE']},
+  {key:'ADM1_PCODE',names:['ADM1_FR','ADM1_HT','ADM1_EN','ADM1_PCODE']}
+];
+function findUnits(q){
+  for(const exact of [true,false]){
+    for(let level=0;level<LEVELS.length;level++){
+      const {key,names}=LEVELS[level],found=new Map();
+      allFeatures.forEach(f=>{
+        const p=f.properties||{};
+        const ok=names.some(n=>{const v=norm(p[n]);return v&&(exact?v===q:(' '+v).includes(' '+q))});
+        const k=level===0?f:p[key];if(ok&&!found.has(k))found.set(k,p);
+      });
+      if(found.size)return {level,list:[...found.values()]};
+    }
+  }
+  return null;
+}
+function clearSelection(){
+  if(selectedLayer)selectedLayer.setStyle(baseStyle(selectedLayer.feature));
+  selectedLayer=null;details.innerHTML=DEFAULT_DETAILS;
+}
+function showUnit(level,p){
+  $('department').value=p.ADM1_FR||'';
+  $('department').dispatchEvent(new Event('change'));
+  $('commune').value=level<2?(p.ADM2_PCODE||''):'';
+  applyFilters();
+  if(level===0){
+    geoLayer.eachLayer(l=>{if(l.feature.properties===p){
+      selectedLayer=l;l.setStyle(selectedStyle());l.bringToFront();map.fitBounds(l.getBounds().pad(.2));showDetails(p);}});
+    status.textContent='Section communale : '+featureName(p);
+  }else{
+    const name=level===1?p.ADM2_FR:p.ADM1_FR,type=level===1?'Commune':'Département';
+    details.innerHTML=`<b>${type} : ${esc(name)}</b><br>Touchez une section sur la carte pour afficher sa fiche.`;
+    status.textContent=`${type} : ${name}`;
+  }
+}
+function showChoices(level,list){
+  clearSelection();
+  details.innerHTML=`<b>${list.length} résultats. Choisissez :</b>`;
+  list.forEach(p=>{
+    const b=document.createElement('button');b.className='secondary';
+    b.textContent=level===0?`${featureName(p)} (${p.ADM2_FR}, ${p.ADM1_FR})`:level===1?`${p.ADM2_FR} (${p.ADM1_FR})`:p.ADM1_FR;
+    b.onclick=()=>showUnit(level,p);details.appendChild(b);
+  });
+  status.textContent='Plusieurs résultats : choisissez dans la fiche.';
+}
+function search(){
+  const q=norm($('search').value);if(!q)return;clearPlace();showTab('map');
+  const r=findUnits(q);
+  if(!r){searchPlaces();return;}
+  if(r.list.length===1)showUnit(r.level,r.list[0]);else showChoices(r.level,r.list);
+}
+$('back').onclick=()=>{
+  if($('commune').value){$('commune').value='';applyFilters();}else $('reset').onclick();
+  details.innerHTML=DEFAULT_DETAILS;
+};
+function inRing(x,y,r){
+  let inside=false;
+  for(let i=0,j=r.length-1;i<r.length;j=i++){
+    const [xi,yi]=r[i],[xj,yj]=r[j];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;
+  }
+  return inside;
+}
+function sectionsAt(lat,lon){
+  return allFeatures.filter(f=>{
+    const g=f.geometry;if(!g)return false;
+    const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+    return polys.some(p=>inRing(lon,lat,p[0])&&!p.slice(1).some(h=>inRing(lon,lat,h)));
+  });
+}
+let posLayers=[];
+let bg=0,bgLayer=null,myPos=null;
+const BG=[null,
+ ['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© contributeurs OpenStreetMap'],
+ ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Images : Esri et ses fournisseurs']];
+const BG_LABEL=['Fond : aucun · toucher pour les rues','Fond : rues · toucher pour le satellite','Fond : satellite · toucher pour le retirer'];
+const plainBase=baseStyle,plainSelected=selectedStyle;
+baseStyle=f=>bg?{...plainBase(f),fillOpacity:.08,weight:2,color:'#315d7b'}:plainBase(f);
+selectedStyle=()=>highlightPlace?(bg?{color:'#0b8f6a',weight:4,opacity:1,fillColor:'#2fbf8f',fillOpacity:.22}:{color:'#0b8f6a',weight:3,opacity:1,fillColor:'#2fbf8f',fillOpacity:.6}):(bg?{...plainSelected(),fillOpacity:.08,weight:4}:plainSelected());
+function restyle(){if(!geoLayer)return;geoLayer.eachLayer(l=>l.setStyle(l===selectedLayer?selectedStyle():baseStyle(l.feature)));}
+$('background').onclick=()=>{
+  bg=(bg+1)%3;
+  if(bgLayer)map.removeLayer(bgLayer);bgLayer=null;
+  if(bg)bgLayer=L.tileLayer(BG[bg][0],{maxZoom:19,maxNativeZoom:bg===1?19:17,attribution:BG[bg][1]}).addTo(map);
+  restyle();$('background').setAttribute('aria-label',BG_LABEL[bg]);$('bgLabel').textContent=['Plan','Rues','Satellite'][bg];
+  if(bg&&myPos)map.setView(myPos,17);
+};
+function onPosition(pos){
+  showPosition(pos);
+  myPos=[pos.coords.latitude,pos.coords.longitude];
+  if(bg){restyle();map.setView(myPos,17);}
+  const {latitude,longitude}=pos.coords;
+  details.innerHTML+=`<br><b>Vos coordonnées GPS :</b><br>Latitude : ${latitude.toFixed(6)}<br>Longitude : ${longitude.toFixed(6)}<br><a href="https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}" target="_blank" rel="noopener">Ouvrir ce point dans Google Maps</a>`;
+  status.textContent+=` · ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+}
+function showPosition({coords}){
+  const {latitude:lat,longitude:lon,accuracy}=coords,m=Math.round(accuracy);
+  clearPlace();posLayers.forEach(l=>map.removeLayer(l));posLayers=[];
+  const hits=sectionsAt(lat,lon);
+  if(hits.length===1)showUnit(0,hits[0].properties);else clearSelection();
+  posLayers=[
+    L.circle([lat,lon],{radius:accuracy,color:'#d62828',weight:1,fillOpacity:.1,interactive:false}).addTo(map),
+    L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:'#d62828',fillOpacity:1,interactive:false}).addTo(map)
+  ];
+  map.setView([lat,lon],13);
+  if(!hits.length){status.textContent='Position hors des sections de la carte.';details.innerHTML=`<b>Aucune section trouvée à votre position.</b><br>Précision : environ ${m} m.`;return;}
+  if(hits.length>1){status.textContent='Résultat ambigu : limites superposées.';details.innerHTML=`<b>Plusieurs sections possibles :</b><br>${hits.map(f=>esc(featureName(f.properties))).join('<br>')}`;return;}
+  const dLat=accuracy/111320,dLon=dLat/Math.cos(lat*Math.PI/180);
+  const unsure=[0,1,2,3,4,5,6,7].some(i=>{const a=i*Math.PI/4,h=sectionsAt(lat+dLat*Math.sin(a),lon+dLon*Math.cos(a));return h.length!==1||h[0]!==hits[0];});
+  status.textContent=`Vous semblez être ici : ${featureName(hits[0].properties)}`;
+  const lvl=accuracy>500?'faible':(unsure||accuracy>100)?'moyenne':'bonne';
+  details.innerHTML+=`<br><b>Précision GPS :</b> environ ${m} m${unsure?'<br><span class="pill">PRÈS D’UNE LIMITE : RÉSULTAT INCERTAIN</span>':''}`+relBadge(lvl,lvl==='bonne'?'GPS précis, loin des limites':lvl==='moyenne'?(unsure?'près d’une limite':'précision GPS moyenne'):'précision GPS faible');
+}
+const locateNow=()=>{
+  showTab('map');
+  if(!allFeatures.length){status.textContent='Attendez le chargement de la carte.';return;}
+  if(!navigator.geolocation){status.textContent='Localisation non disponible sur ce navigateur.';return;}
+  status.textContent='Recherche de votre position…';
+  navigator.geolocation.getCurrentPosition(onPosition,e=>{
+    status.textContent=e.code===1?'Localisation refusée ou bloquée par le navigateur.':'Position introuvable. Activez le GPS et réessayez.';
+  },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+};
+$('locate').onclick=$('locateFab').onclick=locateNow;
+let placeLayer=null,placeBusy=false;
+function clearPlace(){if(placeLayer){map.removeLayer(placeLayer);placeLayer=null;}if(highlightPlace){highlightPlace=false;restyle();}}
+function isUncertain(lat,lon,radius,hit){
+  const dLat=radius/111320,dLon=dLat/Math.cos(lat*Math.PI/180);
+  return [0,1,2,3,4,5,6,7].some(i=>{const a=i*Math.PI/4,h=sectionsAt(lat+dLat*Math.sin(a),lon+dLon*Math.cos(a));return h.length!==1||h[0]!==hit;});
+}
+function placeLabel(r){
+  const a=r.address||{};
+  const parts=[r.name||String(r.display_name||'').split(',')[0],a.neighbourhood||a.suburb||a.quarter||a.village||a.hamlet,a.city||a.town||a.municipality,a.county,a.state];
+  return [...new Set(parts.filter(Boolean))].join(', ');
+}
+function showPlace(r){
+  const lat=parseFloat(r.lat),lon=parseFloat(r.lon),name=placeLabel(r);
+  clearPlace();
+  const hits=sectionsAt(lat,lon);
+  if(hits.length===1){showUnit(0,hits[0].properties);highlightPlace=true;restyle();}else clearSelection();
+  placeLayer=L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:2,fillColor:'#7b2cbf',fillOpacity:1,interactive:false}).addTo(map);
+  let html=`<b>${esc(name)}</b><br><span class="pill">LIEU NON OFFICIEL · SOURCE OPENSTREETMAP</span><br>`;
+  if(hits.length===1){
+    const p=hits[0].properties;
+    html+=`<b>Section communale :</b> ${esc(featureName(p))} <span style="color:#0b8f6a">(en vert sur la carte)</span><br><b>Commune :</b> ${esc(get(p,'ADM2_FR','ADM2_EN'))}<br><b>Département :</b> ${esc(get(p,'ADM1_FR','ADM1_EN'))}<br>`;
+    if(isUncertain(lat,lon,150,hits[0]))html+='<span class="pill">PRÈS D’UNE LIMITE : SECTION INCERTAINE</span><br>';
+  }else if(hits.length>1){
+    html+=`<b>Plusieurs sections possibles :</b><br>${hits.map(f=>esc(featureName(f.properties))).join('<br>')}<br>`;
+  }else{
+    html+='Ce lieu est hors des sections de la carte.<br>';
+  }
+  html+=relBadge(hits.length===1&&!isUncertain(lat,lon,150,hits[0])?'moyenne':'faible','lieu communautaire (OpenStreetMap), section à confirmer');
+  html+=`<b>Coordonnées :</b> ${lat.toFixed(6)}, ${lon.toFixed(6)}<br><a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">Ouvrir ce point dans Google Maps</a><br><span style="color:#718395">Position fournie par des contributeurs OpenStreetMap : à vérifier sur place.</span>`;
+  details.innerHTML=html;
+  status.textContent='Lieu : '+name;
+  map.setView([lat,lon],16);
+}
+function showPlaceChoices(list){
+  clearSelection();
+  details.innerHTML=`<b>${list.length} lieux trouvés. Choisissez :</b>`;
+  list.forEach(r=>{
+    const b=document.createElement('button');b.className='secondary';
+    b.textContent=placeLabel(r);b.onclick=()=>showPlace(r);details.appendChild(b);
+  });
+  status.textContent='Plusieurs lieux : choisissez dans la fiche.';
+}
+async function searchPlaces(){
+  const raw=$('search').value.trim();if(!raw||placeBusy)return;
+  if(!allFeatures.length){status.textContent='Attendez le chargement de la carte.';return;}
+  placeBusy=true;showTab('map');clearPlace();clearSelection();
+  status.textContent='Recherche du lieu…';
+  try{
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=ht&accept-language=fr&q='+encodeURIComponent(raw);
+    const res=await fetch(url);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const list=(await res.json()).filter(r=>r&&r.lat&&r.lon);
+    if(!list.length){
+      status.textContent='Aucun lieu trouvé.';
+      details.innerHTML=`<b>Aucun résultat pour « ${esc(raw)} ».</b><br>Ni dans la base administrative, ni dans OpenStreetMap. Essayez une autre orthographe ou ajoutez le nom de la commune (exemple : « ${esc(raw)} Delmas »). Un lieu absent peut être ajouté dans OpenStreetMap.`;
+    }else if(list.length===1)showPlace(list[0]);
+    else showPlaceChoices(list);
+  }catch(err){
+    status.textContent='Recherche de lieu impossible.';
+    details.innerHTML='La recherche de quartiers, localités et rues demande une connexion Internet. Vérifiez-la puis réessayez. ('+esc(err.message)+')';
+  }finally{placeBusy=false;}
+}
+$('searchBtn').onclick=search;$('placeBtn').onclick=searchPlaces;$('search').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+async function load(){
+ try{
+  status.textContent='Récupération des géométries…';
+  const url=ENDPOINT+'?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=2000';
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  if(data.error)throw new Error(data.error.message||'Erreur du service géographique');
+  if(!data.features?.length)throw new Error('Le service n’a renvoyé aucune géométrie.');
+  allFeatures=data.features;
+  makeLayer(allFeatures);populate();populateCommuneAll();
+  const b=geoLayer.getBounds();if(b.isValid())map.fitBounds(b.pad(.04));
+  status.textContent=`Carte chargée · ${allFeatures.length} sections communales`;
+ }catch(err){
+  status.textContent='Impossible de charger la couche : '+err.message;
+  details.innerHTML='Le service de données n’a pas répondu. Le prototype ne dessine aucune frontière fictive. Vérifiez le service source ou chargez une couche de remplacement.';
+ }
+}
+function relBadge(l,why){const t={bonne:'bonne',moyenne:'moyenne',faible:'faible'}[l];return `<div class="rel ${l}"><i></i><span><b>Fiabilité ${t}</b> · ${esc(why)}. Limites non officielles (2023).</span></div>`;}
+const sheet=$('sheet'),SH=['min','mid','full'];let sState=1;
+function setSheet(i){sState=Math.max(0,Math.min(2,i));sheet.dataset.s=SH[sState];}
+function showTab(t){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('.pane').forEach(p=>{p.hidden=p.id!=='pane-'+t;});
+  if(sState===0)setSheet(1);
+}
+document.querySelectorAll('#tabs button').forEach(b=>{b.onclick=()=>showTab(b.dataset.t);});
+(()=>{const h=$('sheetHead');let y0=null,moved=false;
+  h.addEventListener('pointerdown',e=>{y0=e.clientY;moved=false;try{h.setPointerCapture(e.pointerId);}catch(_){}});
+  h.addEventListener('pointermove',e=>{if(y0!==null&&Math.abs(e.clientY-y0)>8)moved=true;});
+  h.addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;
+    if(!moved)setSheet(sState===2?0:sState+1);else if(d<-30)setSheet(sState+1);else if(d>30)setSheet(sState-1);});
+  h.addEventListener('pointercancel',()=>{y0=null;});
+})();
+function syncSheet(){
+  const home=details.innerHTML===DEFAULT_DETAILS;
+  $('home').hidden=!home;details.hidden=home;sheet.classList.toggle('home',home);
+  const b=details.querySelector('b');
+  $('sheetTitle').textContent=home?'Explorer Haïti':(b?b.textContent:'Résultat');
+  if(!home&&sState===0)setSheet(1);
+}
+new MutationObserver(syncSheet).observe(details,{childList:true,characterData:true,subtree:true});
+syncSheet();
+load();
+})();
+</script>
+</body>
+</html>
