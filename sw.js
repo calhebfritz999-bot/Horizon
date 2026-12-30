@@ -1,9 +1,9 @@
-// HORIZON — service worker (V4.1)
+// HORIZON — service worker (V4.2)
 // Garde l'application et la bibliothèque de carte pour qu'elles s'ouvrent sans connexion.
 // Les limites administratives sont gardées par la page elle-même (IndexedDB).
 // Les fonds de carte (OpenStreetMap, Esri), la recherche de lieux et le service ArcGIS ne sont jamais interceptés.
-const VERSION = 'horizon-v4.1';
-const CORE = ['./Horizon_V4_1.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const VERSION = 'horizon-v4.2';
+const CORE = ['./Horizon_V4_2.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin === self.location.origin) {
     const name = url.pathname.split('/').pop();
-    if (name === 'Horizon_V4_1.html') { e.respondWith(networkFirst(e, 3000)); return; }
+    if (name === 'Horizon_V4_2.html') { e.respondWith(networkFirst(e, 3000)); return; }
     if (name === 'manifest.json' || name.startsWith('icon-')) { e.respondWith(cacheFirst(req)); }
   }
   // tout le reste (ArcGIS, tuiles, Nominatim) : réseau normal
