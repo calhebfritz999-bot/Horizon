@@ -1,9 +1,11 @@
-// HORIZON — service worker (V4.2)
+// Coin d’Horizon — service worker (V4.3)
 // Garde l'application et la bibliothèque de carte pour qu'elles s'ouvrent sans connexion.
 // Les limites administratives sont gardées par la page elle-même (IndexedDB).
-// Les fonds de carte (OpenStreetMap, Esri), la recherche de lieux et le service ArcGIS ne sont jamais interceptés.
-const VERSION = 'horizon-v4.2.1';
-const CORE = ['./Horizon_V4_2.html', './manifest.json', './icon-192.png', './icon-512.png'];
+// Les fonds de carte, la recherche de lieux et le service ArcGIS ne sont jamais interceptés.
+// Ce fichier ne dépend plus du numéro de version de la page : inutile de le modifier à chaque version.
+const VERSION = 'horizon-v4.3';   // manifeste, icônes, Leaflet
+const PAGES = 'horizon-pages';    // pages de l'application (gardées d'une version à l'autre)
+const STATIC = ['./icon-192.png', './icon-512.png'];
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -12,8 +14,8 @@ const LEAFLET = [
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(CORE);
-    // Leaflet : on essaie, sans faire échouer l'installation si unpkg est injoignable.
+    await cache.addAll(STATIC);
+    try { await (await caches.open(PAGES)).addAll(['./index.html', './manifest.json']); } catch (_) {}
     await Promise.all(LEAFLET.map(async (u) => {
       try {
         let r;
@@ -28,7 +30,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) {
-      if (k !== VERSION && k.startsWith('horizon-')) await caches.delete(k);
+      if (k !== VERSION && k !== PAGES && k.startsWith('horizon-')) await caches.delete(k);
     }
     await self.clients.claim();
   })());
@@ -43,10 +45,10 @@ async function cacheFirst(req) {
   return res;
 }
 
-// Page principale : réseau d'abord (pour voir les mises à jour), copie locale si la connexion est absente ou lente (> 3 s).
+// Pages et manifeste : réseau d'abord (pour voir les mises à jour), copie locale si la connexion est absente ou lente (> 3 s).
 function networkFirst(e, ms) {
   return (async () => {
-    const cache = await caches.open(VERSION);
+    const cache = await caches.open(PAGES);
     const net = fetch(e.request).then((res) => {
       if (res && res.ok) cache.put(e.request, res.clone());
       return res;
@@ -71,8 +73,9 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin === self.location.origin) {
     const name = url.pathname.split('/').pop();
-    if (name === 'Horizon_V4_2.html') { e.respondWith(networkFirst(e, 3000)); return; }
-    if (name === 'manifest.json' || name.startsWith('icon-')) { e.respondWith(cacheFirst(req)); }
+    const isPage = name === '' || name === 'index.html' || /^Horizon_V\d+_\d+\.html$/.test(name);
+    if (isPage || name === 'manifest.json') { e.respondWith(networkFirst(e, 3000)); return; }
+    if (name.startsWith('icon-')) { e.respondWith(cacheFirst(req)); }
   }
   // tout le reste (ArcGIS, tuiles, Nominatim) : réseau normal
 });
