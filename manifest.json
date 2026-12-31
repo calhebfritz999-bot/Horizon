@@ -3,7 +3,7 @@
   "short_name": "Coin d’Horizon",
   "description": "Trouvez votre section communale, votre commune et votre département en Haïti.",
   "lang": "fr",
-  "start_url": "./Horizon_V4_2.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
