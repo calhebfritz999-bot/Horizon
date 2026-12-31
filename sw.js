@@ -2,7 +2,7 @@
 // Garde l'application et la bibliothèque de carte pour qu'elles s'ouvrent sans connexion.
 // Les limites administratives sont gardées par la page elle-même (IndexedDB).
 // Les fonds de carte (OpenStreetMap, Esri), la recherche de lieux et le service ArcGIS ne sont jamais interceptés.
-const VERSION = 'horizon-v4.2';
+const VERSION = 'horizon-v4.2.1';
 const CORE = ['./Horizon_V4_2.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const LEAFLET = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
