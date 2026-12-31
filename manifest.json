@@ -1,26 +1,16 @@
 {
-  "name": "HORIZON — Haïti, bien localisée !",
-  "short_name": "HORIZON",
+  "name": "Coin d’Horizon — Haïti, bien localisée !",
+  "short_name": "Coin d’Horizon",
   "description": "Trouvez votre section communale, votre commune et votre département en Haïti.",
   "lang": "fr",
-  "start_url": "./Horizon_V4_1.html",
+  "start_url": "./Horizon_V4_2.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#10243a",
   "theme_color": "#10243a",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
